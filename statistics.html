@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Statistics</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:700px;margin:40px auto;padding:0 16px;color:#222}
+h1{margin-bottom:4px}
+.student{color:#555;margin-bottom:24px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:24px}
+.card{border:1px solid #ddd;border-radius:8px;padding:16px;text-align:center}
+.card span{display:block;font-size:28px;font-weight:bold;margin-top:6px}
+table{width:100%;border-collapse:collapse;margin-bottom:24px}
+th,td{border:1px solid #ddd;padding:8px;text-align:left}
+th{background:#f4f4f4}
+button{padding:10px 18px;font-size:16px;cursor:pointer}
+#error{color:#b00020;margin-top:12px}
+a{display:inline-block;margin-top:20px}
+</style>
+</head>
+<body>
+<h1>Task Statistics</h1>
+<div class="student">Implemented by student ID: <strong>72920</strong></div>
+
+<div class="cards">
+<div class="card">Total tasks<span id="total">-</span></div>
+<div class="card">Completed<span id="completed">-</span></div>
+<div class="card">Incomplete<span id="incomplete">-</span></div>
+<div class="card">Completed %<span id="percent">-</span></div>
+</div>
+
+<h2>Tasks per category</h2>
+<table>
+<thead><tr><th>Category</th><th>Tasks</th></tr></thead>
+<tbody id="categories"></tbody>
+</table>
+
+<button id="refresh">Refresh Statistics</button>
+<div id="error"></div>
+<a href="index.html">Back to Task Manager</a>
+
+<script>
+let baseUrl = "";
+let apiKey = "";
+
+function pick(cfg, names) {
+  for (const n of names) {
+    if (cfg[n]) return cfg[n];
+  }
+  return "";
+}
+
+async function loadConfig() {
+  const res = await fetch("config.json", { cache: "no-store" });
+  if (!res.ok) throw new Error("config.json not found");
+  const cfg = await res.json();
+  baseUrl = pick(cfg, ["supabaseUrl", "SUPABASE_URL", "url", "supabase_url"]).replace(/\/+$/, "");
+  apiKey = pick(cfg, ["supabaseKey", "SUPABASE_KEY", "SUPABASE_ANON_KEY", "supabaseAnonKey", "anonKey", "anon_key", "key", "apiKey"]);
+  if (!baseUrl || !apiKey) throw new Error("Supabase URL or key missing in config.json");
+}
+
+async function api(path) {
+  const res = await fetch(baseUrl + "/rest/v1/" + path, {
+    headers: { apikey: apiKey, Authorization: "Bearer " + apiKey }
+  });
+  if (!res.ok) throw new Error(res.status + " " + (await res.text()));
+  return res.json();
+}
+
+async function refreshStatistics() {
+  const errorBox = document.getElementById("error");
+  errorBox.textContent = "";
+  try {
+    if (!baseUrl) await loadConfig();
+    const tasks = await api("tasks?select=*,categories(name)");
+    const categories = await api("categories?select=*");
+
+    const total = tasks.length;
+    const completed = tasks.filter(t => t.completed).length;
+    const incomplete = total - completed;
+    const percent = total === 0 ? 0 : Math.round((completed / total) * 1000) / 10;
+
+    document.getElementById("total").textContent = total;
+    document.getElementById("completed").textContent = completed;
+    document.getElementById("incomplete").textContent = incomplete;
+    document.getElementById("percent").textContent = percent + "%";
+
+    const counts = {};
+    categories.forEach(c => { counts[c.name] = 0; });
+    let uncategorized = 0;
+    tasks.forEach(t => {
+      if (t.categories && t.categories.name) {
+        counts[t.categories.name] = (counts[t.categories.name] || 0) + 1;
+      } else {
+        uncategorized++;
+      }
+    });
+
+    const body = document.getElementById("categories");
+    body.innerHTML = "";
+    Object.keys(counts).forEach(name => {
+      const tr = document.createElement("tr");
+      const td1 = document.createElement("td");
+      const td2 = document.createElement("td");
+      td1.textContent = name;
+      td2.textContent = counts[name];
+      tr.appendChild(td1);
+      tr.appendChild(td2);
+      body.appendChild(tr);
+    });
+    if (uncategorized > 0) {
+      const tr = document.createElement("tr");
+      const td1 = document.createElement("td");
+      const td2 = document.createElement("td");
+      td1.textContent = "No category";
+      td2.textContent = uncategorized;
+      tr.appendChild(td1);
+      tr.appendChild(td2);
+      body.appendChild(tr);
+    }
+  } catch (e) {
+    errorBox.textContent = "Error: " + e.message;
+  }
+}
+
+document.getElementById("refresh").addEventListener("click", refreshStatistics);
+refreshStatistics();
+</script>
+</body>
+</html>
