@@ -56,7 +56,7 @@ async function loadConfig() {
   if (!res.ok) throw new Error("config.json not found");
   const cfg = await res.json();
   baseUrl = pick(cfg, ["supabaseUrl", "SUPABASE_URL", "url", "supabase_url"]).replace(/\/+$/, "");
-  apiKey = pick(cfg, ["supabaseKey", "SUPABASE_KEY", "SUPABASE_ANON_KEY", "supabaseAnonKey", "anonKey", "anon_key", "key", "apiKey"]);
+  apiKey = pick(cfg, ["supabasePublishableKey", "supabaseKey", "SUPABASE_KEY", "SUPABASE_ANON_KEY", "supabaseAnonKey", "anonKey", "anon_key", "key", "apiKey"]);
   if (!baseUrl || !apiKey) throw new Error("Supabase URL or key missing in config.json");
 }
 
