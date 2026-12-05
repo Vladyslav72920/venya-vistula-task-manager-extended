@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Advanced Task Manager</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Advanced Task Manager &amp; Team Collaboration</h1>
+    <nav>
+      <a href="index.html">Tasks</a>
+      <a href="statistics.html">Statistics</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Status / error messages are shown here -->
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+
+    <section class="card">
+      <h2 id="task-form-title">Add task</h2>
+      <form id="task-form">
+        <label>Title
+          <input type="text" id="task-title" required>
+        </label>
+        <label>Description
+          <textarea id="task-description" rows="2"></textarea>
+        </label>
+        <label>Category
+          <select id="task-category"></select>
+        </label>
+        <div class="buttons">
+          <button type="submit" id="task-submit">Add task</button>
+          <button type="button" id="task-cancel" class="secondary" hidden>Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Categories</h2>
+      <form id="category-form" class="inline-form">
+        <input type="text" id="category-name" placeholder="New category name" required>
+        <button type="submit">Add category</button>
+      </form>
+      <ul id="category-list" class="category-list"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Tasks</h2>
+      <div class="filters">
+        <label>Category
+          <select id="filter-category">
+            <option value="">All categories</option>
+          </select>
+        </label>
+        <label>Status
+          <select id="filter-status">
+            <option value="">All</option>
+            <option value="false">Incomplete</option>
+            <option value="true">Completed</option>
+          </select>
+        </label>
+      </div>
+      <ul id="task-list" class="task-list"></ul>
+    </section>
+  </main>
+
+  <footer id="footer"></footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
